@@ -1,0 +1,262 @@
+CREATE DATABASE IF NOT EXISTS universidad_db;
+USE universidad_db;
+
+CREATE TABLE universidad (
+    id_universidad INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    tipo ENUM('Pública','Privada') DEFAULT 'Pública',
+    acreditada BOOLEAN DEFAULT TRUE,
+    codigo_institucional VARCHAR(20) UNIQUE,
+    ubicacion VARCHAR(150),
+    email_contacto VARCHAR(100),
+    telefono_contacto VARCHAR(20),
+    sitio_web VARCHAR(120),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE departamento (
+    id_departamento INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    descripcion TEXT,
+    id_universidad INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_universidad) REFERENCES universidad(id_universidad)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+);
+
+CREATE TABLE carrera (
+    id_carrera INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    titulo_otorgado VARCHAR(100),
+    duracion_anios INT,
+    modalidad ENUM('Presencial','Virtual','Mixta') DEFAULT 'Presencial',
+    id_universidad INT NOT NULL,
+    id_departamento INT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_universidad) REFERENCES universidad(id_universidad)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+    FOREIGN KEY (id_departamento) REFERENCES departamento(id_departamento)
+        ON UPDATE CASCADE
+        ON DELETE SET NULL
+);
+
+CREATE TABLE profesor (
+    id_profesor INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL,
+    apellido VARCHAR(50) NOT NULL,
+    dni VARCHAR(15) UNIQUE,
+    fecha_nacimiento DATE,
+    direccion VARCHAR(100),
+    telefono VARCHAR(20),
+    email VARCHAR(100),
+    fecha_contratacion DATE,
+    categoria ENUM('Titular','Adjunto','JTP','Ayudante') DEFAULT 'Ayudante',
+    id_departamento INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_departamento) REFERENCES departamento(id_departamento)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+);
+
+CREATE TABLE materia (
+    id_materia INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    contenidos TEXT,
+    anio INT,
+    creditos INT DEFAULT 6,
+    id_carrera INT NOT NULL,
+    id_profesor INT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_carrera) REFERENCES carrera(id_carrera)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+    FOREIGN KEY (id_profesor) REFERENCES profesor(id_profesor)
+        ON UPDATE CASCADE
+        ON DELETE SET NULL
+);
+
+CREATE TABLE alumno (
+    id_alumno INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL,
+    apellido VARCHAR(50) NOT NULL,
+    dni VARCHAR(15) UNIQUE,
+    fecha_nacimiento DATE,
+    direccion VARCHAR(100),
+    telefono VARCHAR(20),
+    email VARCHAR(100),
+    id_universidad INT NOT NULL,
+    id_carrera INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_universidad) REFERENCES universidad(id_universidad)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+    FOREIGN KEY (id_carrera) REFERENCES carrera(id_carrera)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+);
+
+CREATE TABLE alumno_materia (
+    id_alumno INT NOT NULL,
+    id_materia INT NOT NULL,
+    asistencias INT DEFAULT 0,
+    nota_final DECIMAL(4,2),
+    fecha_inscripcion DATE,
+    estado_cursada ENUM('regular', 'libre', 'promocionado') DEFAULT 'regular',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id_alumno, id_materia),
+    FOREIGN KEY (id_alumno) REFERENCES alumno(id_alumno)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+    FOREIGN KEY (id_materia) REFERENCES materia(id_materia)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+);
+
+CREATE TABLE examen (
+    id_examen INT AUTO_INCREMENT PRIMARY KEY,
+    tipo ENUM('Parcial','Final','Recuperatorio') NOT NULL,
+    fecha DATE NOT NULL,
+    id_materia INT NOT NULL,
+    id_profesor INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_materia) REFERENCES materia(id_materia)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+    FOREIGN KEY (id_profesor) REFERENCES profesor(id_profesor)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+);
+
+CREATE TABLE examen_alumno (
+    id_examen INT NOT NULL,
+    id_alumno INT NOT NULL,
+    nota DECIMAL(4,2),
+    observaciones VARCHAR(200),
+    PRIMARY KEY (id_examen, id_alumno),
+    FOREIGN KEY (id_examen) REFERENCES examen(id_examen)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+    FOREIGN KEY (id_alumno) REFERENCES alumno(id_alumno)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+);
+
+CREATE TABLE administrativo (
+    id_admin INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL,
+    apellido VARCHAR(50) NOT NULL,
+    dni VARCHAR(15) UNIQUE,
+    cargo VARCHAR(50),
+    fecha_ingreso DATE,
+    email VARCHAR(100),
+    telefono VARCHAR(20),
+    id_universidad INT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_universidad) REFERENCES universidad(id_universidad)
+        ON UPDATE CASCADE
+        ON DELETE SET NULL
+);
+
+CREATE TABLE usuario (
+    id_usuario INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    rol ENUM('Alumno','Profesor','Administrativo','Admin') DEFAULT 'Alumno',
+    id_alumno INT,
+    id_profesor INT,
+    id_admin INT,
+    FOREIGN KEY (id_alumno) REFERENCES alumno(id_alumno)
+        ON DELETE SET NULL,
+    FOREIGN KEY (id_profesor) REFERENCES profesor(id_profesor)
+        ON DELETE SET NULL,
+    FOREIGN KEY (id_admin) REFERENCES administrativo(id_admin)
+        ON DELETE SET NULL
+);
+
+INSERT INTO universidad (nombre, tipo, acreditada, codigo_institucional, ubicacion, email_contacto, telefono_contacto, sitio_web)
+VALUES
+('Universidad Nacional del Sur', 'Pública', TRUE, 'UNS001', 'Bahía Blanca, Buenos Aires', 'info@uns.edu.ar', '+54 291 459-5100', 'https://www.uns.edu.ar'),
+('Universidad de Buenos Aires', 'Pública', TRUE, 'UBA002', 'Ciudad Autónoma de Buenos Aires', 'contacto@uba.ar', '+54 11 5285-6000', 'https://www.uba.ar'),
+('Universidad Católica Argentina', 'Privada', TRUE, 'UCA003', 'Puerto Madero, Buenos Aires', 'info@uca.edu.ar', '+54 11 4349-0200', 'https://www.uca.edu.ar'),
+('Universidad Tecnológica Nacional', 'Pública', TRUE, 'UTN004', 'Av. Medrano 951, Buenos Aires', 'contacto@utn.edu.ar', '+54 11 4867-7500', 'https://www.utn.edu.ar'),
+('Universidad de Córdoba', 'Pública', TRUE, 'UNC005', 'Córdoba Capital', 'info@unc.edu.ar', '+54 351 535-3700', 'https://www.unc.edu.ar');
+
+INSERT INTO departamento (nombre, descripcion, id_universidad)
+VALUES
+('Ingeniería', 'Departamento de ingeniería en distintas ramas', 4),
+('Ciencias Sociales', 'Estudios sobre sociedad y cultura', 2),
+('Economía', 'Área dedicada a las ciencias económicas', 1),
+('Informática', 'Departamento de desarrollo y sistemas', 4),
+('Derecho', 'Estudios jurídicos y normativos', 3);
+
+INSERT INTO carrera (nombre, titulo_otorgado, duracion_anios, modalidad, id_universidad, id_departamento)
+VALUES
+('Ingeniería en Sistemas', 'Ingeniero en Sistemas de Información', 5, 'Presencial', 4, 4),
+('Licenciatura en Economía', 'Licenciado en Economía', 4, 'Presencial', 1, 3),
+('Abogacía', 'Abogado', 5, 'Presencial', 3, 5),
+('Ciencias Políticas', 'Licenciado en Ciencia Política', 4, 'Mixta', 2, 2),
+('Ingeniería Electrónica', 'Ingeniero Electrónico', 5, 'Presencial', 4, 1);
+
+INSERT INTO profesor (nombre, apellido, dni, fecha_nacimiento, direccion, telefono, email, fecha_contratacion, categoria, id_departamento)
+VALUES
+('Juan', 'Pérez', '20345678', '1975-04-15', 'Av. Belgrano 450', '+54 11 4321-1234', 'juan.perez@utn.edu.ar', '2005-03-10', 'Titular', 4),
+('María', 'López', '28345679', '1980-08-10', 'Calle San Martín 220', '+54 11 4444-5678', 'maria.lopez@uba.ar', '2010-02-15', 'Adjunto', 2),
+('Carlos', 'Gómez', '27345670', '1972-11-22', 'Av. Alem 700', '+54 11 4000-2222', 'carlos.gomez@uca.edu.ar', '2001-06-01', 'Titular', 5),
+('Lucía', 'Fernández', '30345671', '1985-02-05', 'Calle Córdoba 900', '+54 291 444-3333', 'lucia.fernandez@uns.edu.ar', '2015-08-20', 'JTP', 3),
+('Roberto', 'Díaz', '31345672', '1990-09-30', 'Av. Colón 1200', '+54 351 555-7777', 'roberto.diaz@utn.edu.ar', '2018-01-10', 'Ayudante', 1);
+
+INSERT INTO materia (nombre, contenidos, anio, creditos, id_carrera, id_profesor)
+VALUES
+('Programación I', 'Introducción a la programación estructurada', 1, 6, 1, 1),
+('Microeconomía', 'Conceptos básicos de oferta y demanda', 1, 6, 2, 4),
+('Derecho Civil I', 'Derecho de las personas y familia', 2, 8, 3, 3),
+('Teoría Política', 'Pensamiento político clásico y moderno', 2, 6, 4, 2),
+('Electrónica Analógica', 'Circuitos y análisis de señales', 3, 8, 5, 5);
+
+INSERT INTO alumno (nombre, apellido, dni, fecha_nacimiento, direccion, telefono, email, id_universidad, id_carrera)
+VALUES
+('Sofía', 'Martínez', '40345670', '2000-05-12', 'Av. Italia 1500', '+54 351 600-1111', 'sofia.martinez@correo.utn.edu.ar', 4, 1),
+('Lucas', 'Ramírez', '41345671', '1999-03-22', 'Calle Sarmiento 800', '+54 11 5500-2222', 'lucas.ramirez@correo.uba.ar', 1, 2),
+('Valentina', 'Suárez', '42345672', '2001-10-01', 'Av. Libertador 1234', '+54 11 6600-3333', 'valentina.suarez@correo.uca.edu.ar', 3, 3),
+('Tomás', 'García', '43345673', '2002-07-19', 'Calle Moreno 500', '+54 291 777-4444', 'tomas.garcia@correo.uns.edu.ar', 2, 4),
+('Camila', 'Pereyra', '44345674', '1998-12-25', 'Bv. San Juan 900', '+54 351 888-5555', 'camila.pereyra@correo.utn.edu.ar', 4, 5);
+
+INSERT INTO alumno_materia (id_alumno, id_materia, asistencias, nota_final, fecha_inscripcion, estado_cursada)
+VALUES
+(1, 1, 90, 8.50, '2024-03-01', 'promocionado'),
+(2, 2, 80, 7.00, '2024-03-05', 'regular'),
+(3, 3, 75, 6.50, '2024-03-10', 'regular'),
+(4, 4, 95, 9.00, '2024-03-02', 'promocionado'),
+(5, 5, 60, 5.00, '2024-03-12', 'libre');
+
+INSERT INTO examen (tipo, fecha, id_materia, id_profesor)
+VALUES
+('Parcial', '2024-06-15', 1, 1),
+('Final', '2024-07-20', 2, 4),
+('Recuperatorio', '2024-08-10', 3, 3),
+('Parcial', '2024-06-18', 4, 2),
+('Final', '2024-07-25', 5, 5);
+
+INSERT INTO examen_alumno (id_examen, id_alumno, nota, observaciones)
+VALUES
+(1, 1, 8.00, 'Buen desempeño'),
+(2, 2, 7.50, 'Cumple con los requisitos'),
+(3, 3, 6.00, 'Debe reforzar conceptos'),
+(4, 4, 9.00, 'Excelente participación'),
+(5, 5, 5.00, 'Reprobado');
+
+INSERT INTO administrativo (nombre, apellido, dni, cargo, fecha_ingreso, email, telefono, id_universidad)
+VALUES
+('Marta', 'Giménez', '35345670', 'Secretaria Académica', '2010-02-15', 'marta.gimenez@utn.edu.ar', '+54 11 4321-9999', 4),
+('Hernán', 'Rivas', '36345671', 'Coordinador de carreras', '2012-05-10', 'hernan.rivas@uba.ar', '+54 11 4555-1234', 2),
+('Laura', 'Benítez', '37345672', 'Asistente administrativa', '2015-07-20', 'laura.benitez@uca.edu.ar', '+54 11 4666-2222', 3),
+('Jorge', 'Ruiz', '38345673', 'Director de Recursos Humanos', '2018-01-05', 'jorge.ruiz@uns.edu.ar', '+54 291 400-3333', 1),
+('Ana', 'Soto', '39345674', 'Secretaria General', '2019-09-10', 'ana.soto@unc.edu.ar', '+54 351 555-4444', 5);
